@@ -876,6 +876,9 @@ function D4_DepotOperation(path, occupied = null, prefer_tail = false, access_mo
 		local next = path[i + 1];
 		local dir = D4_DirectionBetween(a, front);
 		if (dir < 0 || D4_DirectionBetween(prev2, a) != dir || D4_DirectionBetween(front, next) != dir) continue;
+		/* The exit curve must not run straight into a lane turn: two curves the same
+		 * way form a 90-degree turn and trap trains in the depot when those are forbidden. */
+		if (access_mode == "exit_to_next" && D4_DirectionBetween(next, path[i + 2]) != dir) continue;
 		local sides = [D4_RightDir(dir), D4_RotateDir(D4_RightDir(dir), 2)];
 		foreach (side in sides) {
 			local depot_point = D4_Offset(front, side, 1);
