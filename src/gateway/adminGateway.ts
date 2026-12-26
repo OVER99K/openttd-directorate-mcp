@@ -64,10 +64,14 @@ export class AdminOpenTtdGateway implements OpenTtdGateway {
         payload: { error: "invalid_gamescript_response", detail: "Correlated GameScript response must contain an explicit boolean ok field" },
       };
     }
+    const payload = "payload" in response.payload ? response.payload.payload : response.payload;
+    const error = response.payload.error;
+    // The GameScript envelope carries the failure reason beside `payload`; keep it visible to the agent.
+    const withError = !response.payload.ok && error !== undefined && error !== null && isRecord(payload) && !("error" in payload);
     return {
       correlation_id: response.correlation_id,
       ok: response.payload.ok,
-      payload: "payload" in response.payload ? response.payload.payload : response.payload,
+      payload: withError ? { ...payload, error } : payload,
     };
   }
 }

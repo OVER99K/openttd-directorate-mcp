@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { AdminClient } from "../src/admin/client.js";
+import { AdminOpenTtdGateway } from "../src/gateway/adminGateway.js";
 import { createToolHandlers } from "../src/mcp/handlers.js";
 import { applySchema, commissionSchema, observeSchema, planSchema, verifySchema } from "../src/mcp/schemas.js";
 import type { GatewayResponse, OpenTtdGateway } from "../src/gateway/types.js";
@@ -81,4 +83,13 @@ test("verify schema requires route_id, plan_id, or operation_id", () => {
   assert.equal(verifySchema.safeParse({ company_id: 1, route_id: "r1", level: "economic" }).success, true);
   assert.equal(verifySchema.safeParse({ company_id: 1, plan_id: "p1", level: "commissioning" }).success, true);
   assert.equal(verifySchema.safeParse({ company_id: 1, operation_id: "op1", level: "topology" }).success, true);
+});
+
+test("gateway keeps the GameScript failure reason carried beside the payload", async () => {
+  const error = { code: "source_site_not_found", detail: "7" };
+  const client = {
+    requestGameScript: async () => ({ correlation_id: "c1", payload: { ok: false, payload: {}, error } }),
+  } as unknown as AdminClient;
+  const response = await new AdminOpenTtdGateway(client).plan({ company_id: 0, intent: {}, policy: {} });
+  assert.deepEqual(response, { correlation_id: "c1", ok: false, payload: { error } });
 });
